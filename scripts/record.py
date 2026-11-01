@@ -361,7 +361,8 @@ def run(plan, out, narrate=False, browser_name="chromium", headed=False, total_t
                     ok = status in want and (not s.get("expect_body") or s["expect_body"] in text)
                     note = f"{rq.get_method()} {s['path']} -> {status}; body: {text[:160]!r}"
                     if not ok:
-                        raise AssertionError(f"expected {want}, got {status}; body: {text[:120]!r}")
+                        why = (f"status {status} not in {want}" if status not in want else f"body does not contain {s['expect_body']!r}")
+                        raise AssertionError(f"{why}; body: {text[:120]!r}")
                     caption(f"PASS {s.get('case', '')}: {say or note}", "PASS")
                     results.append({"id": s.get("case", f"step-{i + 1}"), "title": say or do, "result": "PASS", "evidence": note})
                 elif do == "screenshot":
@@ -370,7 +371,10 @@ def run(plan, out, narrate=False, browser_name="chromium", headed=False, total_t
                     shots.append(path)
                 elif do in ("expect_text", "expect_visible", "expect_url"):
                     if do == "expect_text":
-                        page.get_by_text(s["text"]).first.wait_for(state="visible")
+                        # never match ShipShape's own caption overlay (it echoes the step's "say" text, so a
+                        # check could pass on the narration instead of the app); "within" scopes to a selector
+                        root = page.locator(s["within"]) if s.get("within") else page.locator("body *:not(#__qa_caption):not(#__qa_caption *)")
+                        root.get_by_text(s["text"]).first.wait_for(state="visible")
                     elif do == "expect_visible":
                         page.wait_for_selector(s["selector"], state="visible")
                     else:
