@@ -99,7 +99,7 @@ def refuse_reason(step, plan, url):
         return "never-pay rule: no input on a checkout / payment page"
     if PAY.search(blob) and not (local and plan.get("payment_mock")):
         return "never-pay rule: payment / checkout step refused"
-    if plan.get("live") and not plan.get("allow_input"):
+    if plan.get("live") and not plan.get("allow_input") and not step.get("allow_input"):  # step-level owner OK: one audited write in a read-only plan
         if do in INPUT_STEPS or (do == "click" and re.search(r"(?i)submit|type=.?submit|send|save|confirm|book|order", blob)):
             return "stop-before-input: live site and no owner OK (allow_input=false)"
     return None
@@ -225,6 +225,7 @@ def run(plan, out, narrate=False, browser_name="chromium", headed=False, total_t
     os.makedirs(out, exist_ok=True)
     raw_dir = os.path.join(out, "video-raw")
     shutil.rmtree(raw_dir, ignore_errors=True)
+    step_timeout = int(plan.get("step_timeout_s", step_timeout))  # slow data pages (Knowcap lists need ~15-30 s on prod)
     allow = [h.lower() for h in plan.get("allow_hosts", ["127.0.0.1", "localhost"])]
     base = plan.get("base_url", "")
     w, h = plan.get("viewport", [1280, 720])
@@ -260,6 +261,8 @@ def run(plan, out, narrate=False, browser_name="chromium", headed=False, total_t
         console, network = [], []
         page.on("console", lambda m: console.append({"type": m.type, "text": m.text[:300]}) if m.type in ("error", "warning") else None)
         page.on("pageerror", lambda e: console.append({"type": "pageerror", "text": str(e)[:300]}))
+        seen = []  # every response since the last goto, for expect_response (status + url)
+        page.on("response", lambda r: seen.append((r.status, r.url)) if len(seen) < 3000 else None)
         page.on("response", lambda r: network.append({"status": r.status, "url": r.url[:200]}) if r.status >= 400 else None)
         page.on("requestfailed", lambda r: network.append({"status": "failed", "url": r.url[:200], "error": (r.failure or "")[:120]}))
         t0 = time.time()
@@ -296,6 +299,7 @@ def run(plan, out, narrate=False, browser_name="chromium", headed=False, total_t
             t_step = time.time() - t0
             try:
                 if do == "goto":
+                    del seen[:]
                     page.goto(url, wait_until="domcontentloaded")
                     if current["text"]:
                         caption(current["text"])
@@ -363,6 +367,24 @@ def run(plan, out, narrate=False, browser_name="chromium", headed=False, total_t
                     if not ok:
                         why = (f"status {status} not in {want}" if status not in want else f"body does not contain {s['expect_body']!r}")
                         raise AssertionError(f"{why}; body: {text[:120]!r}")
+                    caption(f"PASS {s.get('case', '')}: {say or note}", "PASS")
+                    results.append({"id": s.get("case", f"step-{i + 1}"), "title": say or do, "result": "PASS", "evidence": note})
+                elif do == "expect_response":
+                    # A response seen since the last goto: url matches the regex "url_regex", status in "status"
+                    # (int or list, default 200). Polls up to the step timeout. This is how a 206 stream is proven.
+                    rx = re.compile(s["url_regex"])
+                    want = s.get("status", 200)
+                    want = want if isinstance(want, list) else [want]
+                    deadline = time.time() + step_timeout
+                    hit = None
+                    while time.time() < deadline and not hit:
+                        hit = next(((st, u) for st, u in seen if st in want and rx.search(u)), None)
+                        if not hit:
+                            page.wait_for_timeout(500)
+                    if not hit:
+                        got = sorted({st for st, u in seen if rx.search(u)})
+                        raise AssertionError(f"no response matching {s['url_regex']!r} with status {want}; matching statuses seen: {got}")
+                    note = f"{hit[0]} {re.sub(r'[?].*', '?<query-redacted>', hit[1])[:120]}"
                     caption(f"PASS {s.get('case', '')}: {say or note}", "PASS")
                     results.append({"id": s.get("case", f"step-{i + 1}"), "title": say or do, "result": "PASS", "evidence": note})
                 elif do == "screenshot":
