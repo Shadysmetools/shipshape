@@ -242,7 +242,8 @@ def run(plan, out, narrate=False, browser_name="chromium", headed=False, total_t
         browser = bt.launch(headless=not headed)
         ctx = browser.new_context(viewport={"width": w, "height": h}, record_video_dir=raw_dir,
                                   record_video_size={"width": w, "height": h})
-        ctx.tracing.start(screenshots=True, snapshots=True)
+        if plan.get("trace", True):  # trace:false for pages with thousands of DOM rows (snapshots crash the renderer)
+            ctx.tracing.start(screenshots=True, snapshots=True)
         ctx.add_init_script(CAPTION_JS)
         ls_items = resolve_local_storage(plan)
         if ls_items:
@@ -297,6 +298,8 @@ def run(plan, out, narrate=False, browser_name="chromium", headed=False, total_t
                 hold = clips.get(say, (None, 0))[1]
                 captions.append((start, say))
             t_step = time.time() - t0
+            st_to = int(s.get("timeout_s", step_timeout))  # per-step override for slow pages
+            page.set_default_timeout(st_to * 1000)
             try:
                 if do == "goto":
                     del seen[:]
@@ -375,7 +378,7 @@ def run(plan, out, narrate=False, browser_name="chromium", headed=False, total_t
                     rx = re.compile(s["url_regex"])
                     want = s.get("status", 200)
                     want = want if isinstance(want, list) else [want]
-                    deadline = time.time() + step_timeout
+                    deadline = time.time() + st_to
                     hit = None
                     while time.time() < deadline and not hit:
                         hit = next(((st, u) for st, u in seen if st in want and rx.search(u)), None)
@@ -431,7 +434,8 @@ def run(plan, out, narrate=False, browser_name="chromium", headed=False, total_t
             if say:
                 page.wait_for_timeout(int(max(hold, 1.2) * 1000) + 250)
         page.wait_for_timeout(800)
-        ctx.tracing.stop(path=os.path.join(out, "trace.zip"))
+        if plan.get("trace", True):
+            ctx.tracing.stop(path=os.path.join(out, "trace.zip"))
         video = page.video
         ctx.close()  # the video file is only complete after the context closes
         raw = video.path() if video else None
