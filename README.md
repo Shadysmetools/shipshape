@@ -7,6 +7,36 @@ Tell it `/qa-goal "a new user can sign up and reach checkout"`. A team of agents
 
 It also ships a **timesheet agent**, which measures real working hours from Claude Code logs, and an **Odoo expert** with safe staging and deploy rules.
 
+⭐ **If ShipShape saves you a QA pass, please star the repo.** It helps other Claude Code users find it.
+
+## Demo: a real run, not a mock-up
+
+<p align="center"><img src="assets/demo-qa-run.gif" width="720" alt="ShipShape recording a narrated QA pass on the bundled demo shop: an empty-form negative case, then a successful sign-up"></p>
+
+This is the recorded video from `bin/run-qa.sh demo` (only cropped and scaled for the GIF), run against the bundled demo shop (`examples/demo-app`, fake data only, served on `127.0.0.1`). It shows pass 1 of 2: a negative case (empty form refused) and a sign-up that reaches the welcome page. Captions come from the narrator, and the privacy filter masks the email fields. Result of that run: **2 pass / 0 fail**, smoke load test 4/4 thresholds, delivery as a dry-run. Full-quality video with voice: [`assets/demo-qa-run.mp4`](assets/demo-qa-run.mp4) (captions: [`assets/demo-qa-run.srt`](assets/demo-qa-run.srt)).
+
+## The flow in one picture
+
+```mermaid
+flowchart LR
+  G["One sentence goal<br/>/qa-goal &quot;a new user can sign up&quot;"] --> P[Planner<br/>qa-lead]
+  P --> S[Test scenarios]
+  S --> CR[Code reviewer]
+  S --> SR[Security reviewer]
+  S --> B1[Browser run 1<br/>narrated video]
+  S --> B2[Browser run 2<br/>narrated video]
+  B1 --> C{Do both runs agree?}
+  B2 --> C
+  C -->|no| FL[FLAKY, never a pass]
+  C -->|fail| RF[Refuter tries to<br/>disprove each failure]
+  CR --> RF
+  SR --> RF
+  C -->|pass| REP
+  FL --> REP
+  RF -->|survivors only| REP[Offline HTML report<br/>video, screenshots, trend]
+  REP --> D{{Telegram · WhatsApp · Slack · email<br/>dry-run until you say send}}
+```
+
 ## 🎬 Tutorial: *ShipShape — From Zero to Self-Testing in 10 Minutes*
 
 <p align="center">
@@ -156,6 +186,12 @@ Copy `templates/qa.config.example.yaml` to your project as `qa.config.yaml`. It 
 - **Timeouts everywhere**: per step, per run, per round and per hook.
 
 Read more in `docs/OPERATING-RULES.md`, `docs/HOOKS-IN-PLAIN-LANGUAGE.md` and `docs/BROWSERS.md` (which browser for what).
+
+## Commercial use & support
+
+ShipShape is MIT-licensed, so it is free for any use, **including commercial use**: run it on client projects, inside your company, or as part of a paid service. Keep the license notice; nothing else is required.
+
+Want a custom QA pipeline built on it (your stack, your flows, your delivery channels) or hands-on support? Get in touch through the [GitHub profile](https://github.com/Shadysmetools). Bugs and feature requests go in [issues](https://github.com/Shadysmetools/shipshape/issues); see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 ## For buyers
 

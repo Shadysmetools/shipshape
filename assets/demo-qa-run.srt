@@ -1,0 +1,20 @@
+1
+00:00:00,001 --> 00:00:05,411
+We open the local demo shop's sign-up page. Everything here is fake test data.
+
+2
+00:00:05,912 --> 00:00:09,882
+First, a negative case: we submit the form empty.
+
+3
+00:00:10,116 --> 00:00:13,654
+The form refuses an empty name and says why.
+
+4
+00:00:14,030 --> 00:00:18,024
+Now we fill in a test user with a fake example address.
+
+5
+00:00:18,147 --> 00:00:22,525
+The account is created and the welcome message greets the test user.
+

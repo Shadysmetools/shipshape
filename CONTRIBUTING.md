@@ -4,7 +4,7 @@ Thanks for improving ShipShape. Most contributions come from a team copy (a fork
 
 ## Before you start
 - Look for an existing issue. If there isn't one, open it first: one problem per issue. From any Claude Code session, `/qa-issue` drafts one with privacy-filtered logs and files it only after you say yes.
-- The license is not chosen yet (`plugin.json` says `UNLICENSED`, see [LICENSE-OPTIONS.md](LICENSE-OPTIONS.md)). By opening a PR you agree that the maintainer may ship your contribution under the license that the owner picks.
+- ShipShape is licensed under the [MIT License](LICENSE). By opening a PR you agree that your contribution is released under the same license.
 
 ## Make the change
 1. Branch from the upstream default branch in your fork: `git checkout -b fix/<short-name>`.

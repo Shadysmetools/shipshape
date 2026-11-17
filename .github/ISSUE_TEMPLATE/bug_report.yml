@@ -1,0 +1,38 @@
+name: Bug report
+description: Something in ShipShape doesn't work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Use fake data only, and never paste keys, tokens or customer data.
+        Tip: `/qa-issue "<title>"` in Claude Code drafts this report for you with privacy-filtered logs.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. bash bin/run-qa.sh demo
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output or logs
+      description: The relevant lines only, after `python scripts/privacy.py scan`.
+      render: text
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "OS, Python, Node, ShipShape commit, output of bin/doctor"
+    validations:
+      required: true

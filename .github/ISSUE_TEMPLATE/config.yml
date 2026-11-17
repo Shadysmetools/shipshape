@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/Shadysmetools/shipshape/security/advisories/new
+    about: Report security problems privately, not in a public issue.
+  - name: Custom QA pipelines and support
+    url: https://github.com/Shadysmetools
+    about: Contact the maintainer through the GitHub profile.
