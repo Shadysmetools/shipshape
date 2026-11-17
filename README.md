@@ -19,7 +19,7 @@ This is the recorded video from `bin/run-qa.sh demo` (only cropped and scaled fo
 
 ```mermaid
 flowchart LR
-  G["One sentence goal<br/>/qa-goal &quot;a new user can sign up&quot;"] --> P[Planner<br/>qa-lead]
+  G["One sentence goal<br/>/qa-goal 'a new user can sign up'"] --> P[Planner<br/>qa-lead]
   P --> S[Test scenarios]
   S --> CR[Code reviewer]
   S --> SR[Security reviewer]
@@ -202,7 +202,7 @@ What ShipShape does for a client, the install path, support boundaries and the (
 ```bash
 python -m pytest            # runs tests/ (pytest.ini)
 ```
-Last run on Windows 11 (Python 3.12, Playwright 1.63, ffmpeg 8.1): **331 pass / 0 fail / 2 skipped** (333 collected). The two skipped tests are the live desktop tests (Notepad with `SMEKIT_DESKTOP_SMOKE=1`, Claude Desktop with `SMEKIT_DESKTOP_CLAUDE=1`), so CI never controls a desktop.
+Last run on Windows 11 (Python 3.12, 2026-11-17): **342 pass / 1 fail / 2 skipped** (345 collected). The one failure, `test_full_qa_workflow_uses_overriding_agents_and_asks_external`, looks path-length related: in a very deep checkout folder the workflow harness truncates the prompt before the `--id` it checks for. It fails the same way without this commit. The two skipped tests are the live desktop tests (Notepad with `SMEKIT_DESKTOP_SMOKE=1`, Claude Desktop with `SMEKIT_DESKTOP_CLAUDE=1`), so CI never controls a desktop.
 
 The suite covers:
 - timesheet measurement, including a mutation-proven regression test for the unsorted-timestamp bug that once produced negative hours;
