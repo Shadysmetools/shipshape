@@ -216,6 +216,36 @@ def synthesize(steps, voice=None):
     return clips, note
 
 
+def close_browser(p, browser, grace=60):
+    """browser.close() with a watchdog. On Windows Chromium sometimes never exits after the
+    context is closed, and the sync call then blocks until the outer total timeout kills the
+    whole run with no results.json (11 Dec 2026). After `grace` seconds kill this run's OWN
+    Playwright driver process tree (it owns only the browser this run launched); the pending
+    close then errors and the run goes on. Returns a note when that happened, else None."""
+    import threading
+    fired = []
+
+    def kill():
+        fired.append(1)
+        proc = p._impl_obj._connection._transport._proc
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True, timeout=30)
+        else:
+            proc.kill()
+    t = threading.Timer(grace, kill)
+    t.daemon = True
+    t.start()
+    try:
+        browser.close()
+    except Exception as exc:  # the driver was killed under the pending close
+        if not fired:
+            raise
+        return f"browser.close() hung > {grace}s; killed own driver tree ({type(exc).__name__})"
+    finally:
+        t.cancel()
+    return f"browser.close() hung > {grace}s; killed own driver tree" if fired else None
+
+
 def run(plan, out, narrate=False, browser_name="chromium", headed=False, total_timeout=900, step_timeout=15, voice=None,
         video_cfg=None):
     """voice: a narrator.resolve() result (None = the project default).
@@ -441,7 +471,9 @@ def run(plan, out, narrate=False, browser_name="chromium", headed=False, total_t
         video = page.video
         ctx.close()  # the video file is only complete after the context closes
         raw = video.path() if video else None
-        browser.close()
+        close_note = close_browser(p, browser)  # results and video are final here; a hung close must not lose them
+        if close_note:
+            print("[record]", close_note)
 
     # planned cases that never ran are NOT CHECKED, not silently dropped
     planned = [s["case"] for s in plan["steps"] if s.get("case")]
@@ -481,7 +513,8 @@ def run(plan, out, narrate=False, browser_name="chromium", headed=False, total_t
                "console": console, "network": network, "results": rows, "elapsed_sec": round(time.time() - t_start, 1),
                "browser": browser_name, "finished_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
                "head_start": head_start, "head_end": git_head(plan.get("repo")),
-               "video_original": (video_len or {}).get("original"), "video_seconds": video_len, "video_note": trim_note}
+               "video_original": (video_len or {}).get("original"), "video_seconds": video_len, "video_note": trim_note,
+               "close_note": close_note}
     summary["mixed"] = bool(head_start and summary["head_end"] and head_start != summary["head_end"])
     with open(os.path.join(out, "results.json"), "w", encoding="utf-8") as fh:
         json.dump(summary, fh, indent=1)
